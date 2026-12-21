@@ -1,0 +1,24 @@
+host: "::"
+port: 25565
+
+routes:
+  localhost:25565: # specify host:port
+    dest: "localhost:24454"
+    ppv: 2 # proxy protocol version
+    priority: 0
+  example.com: # matches example.com and its subdomains
+    dest: "localhost:24456"
+    ppv: 0
+    priority: 1 # lower priority than cat.example.com: this means that for cat.example.com it doesn't use this
+  cat.example.com: # only specifies host: port is the app port
+    dest: "localhost:24455"
+    ppv: 0 # not using proxy protocol
+    priority: 0
+  .example.net: # starts with '.'. this only matches example.net
+    dest: "localhost:24457"
+    ppv: 0
+    priority: 0
+  example.org:pass: # pass in port's place means it adds client's port to dest
+    dest: "localhost"
+    ppv: 1
+    priority: 0

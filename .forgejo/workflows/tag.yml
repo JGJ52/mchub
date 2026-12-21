@@ -1,0 +1,59 @@
+name: Create Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: go
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: download dependencies
+        run: go mod download
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: govulncheck
+        run: govulncheck ./...
+
+      - name: gosec
+        run: gosec ./...
+
+      - name: gitleaks
+        run: gitleaks git --redact --verbose .
+
+      - name: test
+        run: go test ./...
+
+      - name: build
+        run: |
+          mkdir -p dist/release
+
+          for arch in amd64 arm64; do
+            case "$arch" in
+              amd64) name=x86_64 ;;
+              arm64) name=aarch64 ;;
+            esac
+
+            GOOS=linux GOARCH="$arch" CGO_ENABLED=0 \
+              go build \
+                -trimpath \
+                -ldflags="-s -w" \
+                -o "dist/release/mchub-linux-$name" \
+                .
+          done
+
+      - name: release
+        uses: https://code.forgejo.org/actions/forgejo-release@v2
+        with:
+          direction: upload
+          release-dir: dist/release
+          token: ${{ secrets.GIT_TOKEN }}
