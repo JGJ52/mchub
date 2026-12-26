@@ -67,7 +67,7 @@ func listen(conn net.Conn) {
 	if addrLen < 0 || int(addrLen) > len(packet)-offset {
 		return
 	}
-	host := strings.ToLower(string(packet[offset : offset+int(addrLen)]))
+	host, _, _ := strings.Cut(strings.ToLower(string(packet[offset:offset+int(addrLen)])), "?")
 	offset += int(addrLen)
 
 	if offset+2 > len(packet) {
