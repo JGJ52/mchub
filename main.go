@@ -3,11 +3,8 @@ package main
 import (
 	"log/slog"
 	"net"
-	"os"
-	"sort"
 	"strconv"
-
-	"gopkg.in/yaml.v3"
+	"sync"
 )
 
 type Config struct {
@@ -24,28 +21,23 @@ type Route struct {
 
 var config Config
 var keys []string
+var configMu sync.RWMutex
 
 func main() {
-	data, err := os.ReadFile("config.yml")
-	if err != nil {
-		panic(err)
-	}
-	err = yaml.Unmarshal(data, &config)
-	if err != nil {
+	if err := loadConfig(); err != nil {
 		panic(err)
 	}
 
-	for src := range config.Routes {
-		keys = append(keys, src)
-	}
+	go watchConfig()
 
-	sort.Slice(keys, func(i, j int) bool {
-		return config.Routes[keys[i]].Priority < config.Routes[keys[j]].Priority
-	})
+	configMu.RLock()
+	host := config.Host
+	port := config.Port
+	configMu.RUnlock()
 
 	addr := net.JoinHostPort(
-		orElse(config.Host, "::"),
-		strconv.Itoa(int(orElse(config.Port, 25565))),
+		orElse(host, "::"),
+		strconv.Itoa(int(orElse(port, 25565))),
 	)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {

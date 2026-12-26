@@ -12,6 +12,12 @@ import (
 
 func listen(conn net.Conn) {
 	defer conn.Close()
+
+	configMu.RLock()
+	cfg := config
+	routeKeys := keys
+	configMu.RUnlock()
+
 	var sizeBytes [5]byte
 
 	if err := conn.SetReadDeadline(time.Now().Add(30 * time.Second)); err != nil {
@@ -74,11 +80,11 @@ func listen(conn net.Conn) {
 		return
 	}
 
-	for _, src := range keys {
-		dst := config.Routes[src]
+	for _, src := range routeKeys {
+		dst := cfg.Routes[src]
 		jHost, jPort, err := net.SplitHostPort(src)
 		if err != nil {
-			jHost, jPort, err = net.SplitHostPort(fmt.Sprintf("%s:%d", src, config.Port))
+			jHost, jPort, err = net.SplitHostPort(fmt.Sprintf("%s:%d", src, cfg.Port))
 		}
 		jHost = strings.ToLower(jHost)
 
